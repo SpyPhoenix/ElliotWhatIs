@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elliot, What Is?</title>
+<meta name="claude:search" content="Elliot, What Is? is an old-style website teaching cybersecurity in depth and plain English, with drawn pictures and safety tips. Sections cover security projects, networking, tools such as Nmap, Wireshark and Flipper Zero, and malware such as rootkits.">
+<style>
+:root{--page:#fff;--ink:#111;--link:#00c;--visit:#551a8b;--navy:#000080;--soft:#f4f4f4;--line:#999;--good:#e3f6dc;--bad:#ffe3df;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:14px;background:var(--page);color:var(--ink);font:18px/1.55 "Times New Roman",Times,serif}
+#box{max-width:860px;margin:auto}
+header{text-align:center;padding:14px 10px;border-bottom:6px double var(--navy)}
+header>a,header>a:visited{color:var(--navy);font-size:44px;font-weight:bold;text-decoration:none}
+#by{font-size:14px;opacity:.5}
+#by a,#by button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+dialog{width:min(480px,92vw);max-height:80vh;border:3px outset #ddd;border-radius:0;background:var(--page);color:var(--ink);padding:12px;font:inherit}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.top{display:flex;gap:8px}
+#q{flex:1;min-width:0;font:inherit;padding:4px 8px;border:2px inset #ddd;border-radius:0;-webkit-appearance:none}
+#x{font:inherit;font-weight:bold;border:3px outset #ddd;border-radius:0;background:var(--soft);color:var(--ink);padding:2px 12px;cursor:pointer}
+#wrap{display:flex;align-items:flex-start;gap:22px;padding-top:18px}
+nav{width:210px;flex:none;background:var(--soft);border:3px outset #ddd;padding:6px}
+nav a{display:block;padding:3px 6px;border-bottom:1px dotted var(--line)}
+nav a:last-child{border:0}
+nav a.on{background:var(--navy);color:#fff}
+summary{cursor:pointer;font-weight:bold;color:var(--navy);padding:6px 3px}
+main{flex:1;min-width:0;padding-bottom:20px}
+a{color:var(--link)}
+a:visited{color:var(--visit)}
+h1{font-size:30px;line-height:1.2;color:var(--navy);margin:0 0 12px}
+h2{font-size:21px;color:var(--navy);margin:26px 0 10px;border-bottom:1px solid var(--line)}
+pre{background:var(--soft);border:2px inset #ddd;padding:12px;overflow-x:auto;font:14px/1.5 "Courier New",monospace}
+svg{display:block;width:100%;margin:auto}
+rect{fill:var(--soft);stroke:var(--ink);stroke-width:1.5}
+rect.g{fill:var(--good)}
+rect.r{fill:var(--bad)}
+text{fill:var(--ink);font:14px "Times New Roman",serif;text-anchor:middle}
+path{fill:none;stroke:var(--ink);stroke-width:1.5}
+.turn{display:flex;justify-content:space-between;gap:10px;border-top:6px double var(--navy);padding-top:10px;margin-top:24px}
+@media (max-width:640px){body{padding:8px}#wrap{display:block}nav{width:auto;margin-bottom:16px}main{padding:0 4px 16px}}
+</style>
+</head>
+<body>
+<div id="box">
+<header><a href="#home">Elliot, What Is?</a>
+<div id="by">by Spy Phoenix · <a href="https://github.com/SpyPhoenix/ElliotWhatIs" target="_blank" rel="noopener">GitHub</a> · <button type="button" id="find">Search</button></div>
+</header>
+<dialog id="dlg" aria-label="Search">
+<div class="top"><input id="q" type="search" placeholder="Type a word" aria-label="Search pages" autocomplete="off"><button type="button" id="x" aria-label="Close">X</button></div>
+<ul id="hits"></ul>
+</dialog>
+<div id="wrap">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+</div>
+<script>
+const P=[
+{id:"argon2id",name:"Safe password saving",
+what:"A good app never saves your real password. It saves a hash. A hash is a scrambled copy that you cannot turn back. Argon2id is a strong way to make one.",
+pic:[["Your password","Add random bits (salt)","Argon2id: slow on purpose","+Save only the hash"]],
+get:"pip install argon2-cffi",
+code:`from getpass import getpass
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+ph = PasswordHasher()
+saved = ph.hash(getpass("Make a password: "))
+print("Saved:", saved)
+
+try:
+    ph.verify(saved, getpass("Type it again: "))
+    print("Correct")
+except VerifyMismatchError:
+    print("Wrong")`,
+try:"Run it two times with the same password. The saved text is different each time. That is the salt at work.",
+safe:["Use Argon2id for passwords.","Do not use MD5 or plain SHA-256 for passwords. They are too fast."]},
+{id:"passwords",name:"Strong password maker",
+what:"A strong password is long and random. People are bad at random. The computer can pick for you.",
+pic:[["-cat123: easy to guess"],["+20 random signs: hard to guess"]],
+code:`import secrets
+import string
+
+chars = string.ascii_letters + string.digits + string.punctuation
+print("".join(secrets.choice(chars) for _ in range(20)))`,
+try:"Change 20 to 8, then to 40. Longer is stronger.",
+safe:["Use a different password for each site.","Keep them in a password manager."]},
+{id:"two-step",name:"Two step codes",
+what:"A second lock. After your password, you type a short code from your phone. The code changes every 30 seconds.",
+pic:[["App and phone share a secret","Both mix it with the time","Both get the same code","+The codes match: you are in"]],
+get:"pip install pyotp",
+code:`import pyotp
+
+totp = pyotp.TOTP(pyotp.random_base32())
+print("Your code now:", totp.now())
+
+if totp.verify(input("Type the code: ")):
+    print("Correct")
+else:
+    print("Wrong or too old")`,
+try:"Wait one minute before you type the code. It will be too old.",
+safe:["Turn on two step login when you can.","Never tell a code to anyone."]},
+{id:"guessing",name:"Stop fast guessing",
+what:"A bad person can try many passwords very fast. We can make each wrong try wait longer.",
+pic:[["-Wrong try 1: wait 2 seconds","-Wrong try 2: wait 4 seconds","-Wrong try 3: wait 8 seconds","+Guessing is now very slow"]],
+code:`import time
+
+tries = 0
+while True:
+    if input("Password: ") == "cat123":
+        print("You are in")
+        break
+    tries += 1
+    wait = 2 ** tries
+    print("Wrong. Wait", wait, "seconds")
+    time.sleep(wait)`,
+try:"Type a wrong password a few times. Press Ctrl and C to stop.",
+safe:["A real site must count tries on the server.","This is a toy. Real apps check a hash, not plain text."]},
+{id:"sql-injection",name:"SQL injection",
+what:"A database stores things. SQL is how we ask it for them. If an app glues your words into the question, your words can change the question.",
+pic:[["-Bad way","You type a trick","It is glued into the command","-The trick runs"],["+Good way","You type a trick","It is sent on its own","+It is only text"]],
+code:`import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE users (name TEXT, pin TEXT)")
+db.execute("INSERT INTO users VALUES ('sam', '4821')")
+
+name = input("Name: ")
+pin = input("PIN: ")
+
+bad = f"SELECT * FROM users WHERE name='{name}' AND pin='{pin}'"
+print("Bad way:", db.execute(bad).fetchall())
+
+good = "SELECT * FROM users WHERE name=? AND pin=?"
+print("Good way:", db.execute(good, (name, pin)).fetchall())`,
+try:"Type sam for the name. For the PIN type ' OR '1'='1 and look. The bad way lets you in. The good way does not.",
+safe:["Always use ? marks (or your tool’s version of them).","Never glue user words into SQL."]},
+{id:"xss",name:"XSS (bad code on a page)",
+what:"XSS means a page runs code that a stranger typed. It happens when the page treats words as page code.",
+pic:[["-Bad way","Stranger types code","Page reads it as code","-The code runs"],["+Good way","Stranger types code","Page reads it as words","+You just see words"]],
+get:"Save this as test.html and open it.",
+code:`<input id="box">
+<button onclick="bad()">Bad</button>
+<button onclick="good()">Good</button>
+<div id="out"></div>
+<script>
+const box = document.getElementById("box");
+const out = document.getElementById("out");
+function bad() { out.innerHTML = box.value; }
+function good() { out.textContent = box.value; }
+<\/script>`,
+try:'Type <img src=x onerror="alert(1)"> and press each button.',
+safe:["Use textContent for words from people.","Do not put strange words into innerHTML."]},
+{id:"encryption",name:"Secret messages",
+what:"Encryption locks a message with a key. With the key you can open it. Without the key it looks like noise.",
+pic:[["Hello","Lock with key","-gAAAAABm9x...","Open with the same key","+Hello"]],
+get:"pip install cryptography",
+code:`from cryptography.fernet import Fernet
+
+box = Fernet(Fernet.generate_key())
+
+secret = box.encrypt(input("Message: ").encode())
+print("Locked:", secret.decode())
+print("Open:", box.decrypt(secret).decode())`,
+try:"Lock the same word two times. The locked text is not the same.",
+safe:["Keep the key secret.","Do not make your own lock method. Use a tested one."]},
+{id:"fingerprint",name:"File fingerprint",
+what:"SHA-256 makes a short fingerprint of a file. If the file changes even a little, the fingerprint changes a lot.",
+pic:[["File says: cat","Fingerprint: 77af..."],["File says: cut","-A very different one"]],
+get:"Run it like this: python3 check.py myfile.txt",
+code:`import hashlib
+import sys
+
+with open(sys.argv[1], "rb") as f:
+    print(hashlib.sha256(f.read()).hexdigest())`,
+try:"Make a text file. Run it. Change one letter. Run it again.",
+safe:["Check downloads against the fingerprint from the real maker."]},
+{id:"ports",name:"Port scanner",
+what:"A port is like a numbered door on a computer. An open door means a program is listening there.",
+pic:[["Knock on door 1, 2, 3...","Did a program answer?","+Yes: the door is open"]],
+get:"In a second window run: python3 -m http.server 8000 --bind 127.0.0.1",
+code:`import socket
+
+for port in range(1, 9001):
+    s = socket.socket()
+    s.settimeout(0.2)
+    if s.connect_ex(("127.0.0.1", port)) == 0:
+        print("Open:", port)
+    s.close()`,
+try:"Look for door 8000. Stop the server and scan again.",
+safe:["Only scan your own computer, or ones you have permission to test.","Close doors you do not need."]},
+{id:"fake-links",name:"Spot fake links",
+what:"Phishing is a trick to steal your login. A fake link can look like a real one. The end of the site name tells the truth.",
+pic:[["+login.example.com","+Real: ends in example.com"],["-example.com.bad.test","-Fake: ends in bad.test"]],
+code:`from urllib.parse import urlparse
+
+real = "example.com"
+host = urlparse(input("Paste a link: ")).hostname or ""
+
+if host == real or host.endswith("." + real):
+    print("This is", real)
+else:
+    print("Not", real, "It is:", host)`,
+try:"Paste https://example.com.bad.test and then https://login.example.com",
+safe:["Read the link before you click.","If a message rushes you, stop and check."]},
+{id:"networking",name:"How networks work",
+what:"A network is computers that talk to each other. Each one has an IP address, like a home address. A router passes messages between your home and the internet.",
+pic:[["Your computer","Your router","Your internet company","+The website"]],
+get:"On Linux, type:",
+code:`ip a
+ip route
+ping -c 4 example.com`,
+try:"The first shows your address. The second shows your router. The third says hello to a site.",
+safe:["Change the first password on your router.","Keep the router up to date."]},
+{id:"dns",name:"DNS: names to numbers",
+what:"People like names. Computers like numbers. DNS is like a phone book that turns a site name into an IP address.",
+pic:[["You type example.com","Your computer asks DNS","DNS sends back a number","+Your computer goes there"]],
+code:`nslookup example.com`,
+try:"Try it with other site names.",
+safe:["A bad DNS server can send you to a fake site. Use one you trust."]},
+{id:"firewall",name:"Firewalls",
+what:"A firewall is a guard at the door. It lets good messages in and keeps others out.",
+pic:[["+A message you want","The firewall checks","+It gets in"],["-A message from nowhere","The firewall checks","-It is stopped"]],
+get:"On Linux with ufw. If you use SSH to reach this computer, first run: sudo ufw allow ssh",
+code:`sudo ufw default deny incoming
+sudo ufw enable
+sudo ufw status verbose`,
+try:"Read the last output to see your rules.",
+safe:["Keep the firewall on.","Only open the doors you need."]},
+{id:"nmap",name:"Nmap",
+what:"Nmap is a tool that knocks on the doors (ports) of a computer and tells you which are open. People use it to check their own networks.",
+pic:[["Nmap sends a knock","The computer answers","+Nmap lists the open doors"]],
+get:"Install nmap, then type:",
+code:`nmap 127.0.0.1
+nmap -sV 127.0.0.1
+nmap -p- 127.0.0.1
+nmap -sn 192.168.1.0/24`,
+try:"Line 1 checks your computer. Line 2 names the programs. Line 3 checks every door. Line 4 finds devices at home. Your home numbers may be different.",
+safe:["Only scan things you own or have permission to scan.","Scanning other people can break the law."]},
+{id:"wireshark",name:"Wireshark",
+what:"Wireshark shows the messages moving on your network. Each small piece is called a packet.",
+pic:[["Your computer sends packets","Wireshark makes a copy","You filter the list","+You see what happened"]],
+get:"Open Wireshark, pick your Wi-Fi or cable, and start. Type one of these in the filter bar:",
+code:`dns
+tcp.port == 443
+http
+ip.addr == 192.168.1.1`,
+try:"Use the dns filter, then open a website. You will see your computer ask for its address.",
+safe:["Only capture on your own network.","HTTPS hides the words. Plain HTTP does not."]},
+{id:"flipper",name:"Flipper Zero",
+what:"Flipper Zero is a small gadget with a tiny screen for learning about radio and chips. It is not only for security. It is just cool.",
+flat:1,
+pic:[["Infrared: TV remotes","NFC and RFID: cards and tags","Radio: small wireless things","USB: can act as a keyboard","Pins: your own electronics"]],
+try:"Start with your own TV remote. Open Infrared, pick Learn New Remote, then press a button on your remote while it points at the Flipper.",
+safe:["Only use it on things that are yours.","Never copy the card or key of another person.","Radio laws are different in each place. Check yours."]},
+{id:"malware",name:"What is malware?",
+what:"Malware means bad software. It is made to harm you, spy on you, or take your money.",
+pic:[["A bad file or link","You open it","-Malware runs","-It harms or steals"]],
+safe:["Update your computer and apps.","Only install apps from places you trust.","Keep a backup."]},
+{id:"viruses",name:"Viruses, worms, trojans",
+what:"These are three kinds of malware. They spread or trick you in different ways.",
+flat:1,
+pic:[["-Virus: hides inside a file","-Worm: spreads by itself","-Trojan: looks like a nice app"]],
+safe:["Do not open files you did not expect.","Install updates. Worms like old software."]},
+{id:"ransomware",name:"Ransomware",
+what:"Ransomware locks your files. Then it asks for money to open them.",
+pic:[["-A bad file runs","-Your files get locked","-A note asks for money","+You restore from a backup"]],
+safe:["Keep a backup that is not always plugged in.","If it happens, cut the network first.","Paying may not get your files back."]},
+{id:"rootkits",name:"Rootkits",
+what:"A rootkit is malware that hides deep in a computer. It can hide its own files and programs, so normal tools do not see them.",
+pic:[["You ask for a list of files","-The rootkit changes the answer","-You do not see the bad file","+Check again from a clean USB"]],
+get:"On Linux, install rkhunter or chkrootkit. Then run the one you have:",
+code:`sudo rkhunter --check
+sudo chkrootkit`,
+try:"Read the warnings. Some are false alarms, so look them up.",
+safe:["If you find a real rootkit, save your files and install the system again.","Turn on Secure Boot if you can."]},
+{id:"spyware",name:"Spyware and keyloggers",
+what:"Spyware watches you. A keylogger is spyware that writes down what you type.",
+pic:[["You type your password","-A keylogger writes it down","-It is sent to a stranger","+Two step codes help stop them"]],
+get:"On Linux, see what starts by itself:",
+code:`systemctl --user list-unit-files --state=enabled
+ls ~/.config/autostart`,
+try:"Look for names you do not know. Look them up before you remove anything.",
+safe:["Remove apps you did not ask for.","Use two step login."]},
+{id:"botnets",name:"Botnets",
+what:"A botnet is many infected devices that one person controls. They can flood a website until it stops working.",
+pic:[["One bad boss","-Many infected devices","-All send messages at once","-The website is too busy"]],
+safe:["Change the first password on cameras and routers.","Update smart devices."]}
+];
+const D={
+argon2id:`A hash function turns any text into a fixed length result. The same input always gives the same result, but you cannot run it backwards. At login, the server hashes what you typed and compares.
+A salt is random data made for each user and saved next to the hash. Two people with the same password get different hashes, so an attacker cannot crack them all with one ready made table.
+Attackers who steal hashes guess offline, often with graphics cards. Argon2id makes each guess fill a large block of memory and read it again and again. You set the memory, the number of passes and the number of parallel lanes.
+The “id” means a mix. It starts with a pattern that does not depend on the password, which resists timing spies, then switches to one that does, which resists fast cracking hardware.`,
+passwords:`Strength means how many guesses an attacker needs. There are 94 letters, digits and signs, so a random password of length n has 94 to the power n options. Each extra sign makes 94 times more.
+This is only true if it is random. Cracking tools first try leaked password lists and common swaps like P@ssw0rd.
+The secrets module uses the secure random source of your system. The normal random module can be predicted.
+Reuse is dangerous because attackers take passwords leaked from one site and try them on others. This is called credential stuffing.`,
+"two-step":`At setup the site creates a secret and shows it as a QR code. Your app saves it. This method is called TOTP.
+Both sides divide the current time in seconds by 30 and drop the rest. They mix that number with the secret using a keyed hash (HMAC), then cut the result down to 6 digits. No internet is needed on your phone.
+A fake site can ask for your code and use it at once. Passkeys and security keys stop this because they only answer the real site name.`,
+guessing:`In online guessing every try goes through the server, so the server controls the speed. Doubling the wait grows fast: after 10 wrong tries it is 1,024 seconds, about 17 minutes.
+Real sites count failures for each account and each IP address. A hard lock can be abused to lock out the real owner, so delays or an extra check are often better.
+Attackers may use many computers, or try one common password on many accounts (password spraying). A stolen database skips these limits, which is why slow hashing matters too.`,
+"sql-injection":`The database reads your SQL text, works out its structure, then runs it. If input is glued into the text, it becomes part of that structure.
+With the trick PIN, the rule becomes: name is sam AND pin is empty, OR 1 equals 1. AND is worked out first, and the OR part is always true, so every row matches.
+With ? marks the database works out the structure first and adds your values afterwards. A value can never turn into a command.
+As a second wall, give the app’s database account only the rights it needs.`,
+xss:`A browser cannot tell which page code came from you and which came from a stranger. If user text is added as HTML, its tags and actions come alive.
+That code runs as your site. It can read the page, click buttons as the victim or show a fake login box.
+Stored XSS is saved on the server and hits every visitor. Reflected XSS arrives in a link. DOM XSS happens when the page’s own script puts input into the page.
+Extra walls are a Content Security Policy, which limits what scripts may run, and HttpOnly cookies, which scripts cannot read.`,
+encryption:`This is symmetric encryption: one key locks and unlocks. Fernet uses AES with a 128 bit key to scramble the data.
+A random starting value (IV) makes the same message look different each time. A keyed hash (HMAC) is added, so if even one bit is changed, opening fails.
+The hard part is sharing the key. Public key cryptography uses a pair: a public key anyone may see and a private key you keep. HTTPS uses it to check the server and agree on a fresh shared key.`,
+fingerprint:`SHA-256 cuts the file into blocks of 64 bytes. It mixes each block into a 256 bit state through 64 rounds of bit operations. The final state is the fingerprint.
+Changing one bit changes about half of the output. Nobody has found two files with the same SHA-256, but this has been done for the older MD5 and SHA-1.
+A fingerprint does not prove who made a file. An attacker who can replace both the file and the posted fingerprint will pass the check. Digital signatures solve that.`,
+"fake-links":`A link has a scheme (https), a host name, then a path. Read the host from right to left. Whoever owns example.com controls every name to its left.
+So example.com.bad.test belongs to bad.test. In https://example.com@bad.test the part before @ is treated as a user name, and you go to bad.test.
+Some fakes use look alike letters from other alphabets. The padlock only means the connection to that name is encrypted, not that the owner is honest.`,
+networking:`Data is cut into packets with layers, like envelopes inside envelopes. The outer one is for Wi-Fi or cable, then IP (which computer), then TCP or UDP (which program), then the data.
+Each router reads the destination IP and passes the packet one step closer.
+At home your devices have private addresses. The router swaps them for one public address and remembers who asked. This is called NAT.
+TCP numbers the data and resends lost parts. UDP just sends, which suits calls and games.`,
+dns:`Your computer checks its own memory (cache), then asks a resolver.
+If the resolver does not know, it asks a root server, which points to the .com servers, which point to the server in charge of example.com. That one answers, and the answer is kept for a set time (TTL).
+Plain DNS is not encrypted. DNS over HTTPS or TLS hides it on the way to the resolver. DNSSEC signs answers so fakes can be spotted.`,
+ports:`An IP address finds the computer. A port number, from 1 to 65535, finds the program. HTTPS usually uses 443 and SSH uses 22.
+TCP starts with three messages: SYN, SYN-ACK, ACK. The scanner tries this on each port, and 0 means it worked.
+A closed port answers with a reset (RST). A firewall may stay silent, so the scanner waits until it times out.`,
+firewall:`Each packet has a source, a destination, a protocol and a port. The firewall checks its rules in order. The first match wins, or the default applies.
+A stateful firewall remembers connections you started, so replies get back in even when new incoming ones are blocked.
+On Linux, ufw is an easy front end for the filter built into the kernel. A firewall cannot stop a bad file that you download yourself.`,
+nmap:`Without admin rights Nmap completes a full TCP connection, like the Python scanner. With sudo it sends only the first SYN. A SYN-ACK means open, a reset means closed and silence means filtered.
+By default it checks 1,000 common ports, which is why -p- can find more.
+With -sV it talks to each open port and compares the replies with a list of known services. With -sn it only looks for devices that answer.`,
+wireshark:`A network card normally ignores traffic meant for others. Capture tools can ask it to keep everything, but switches and protected Wi-Fi mean you mostly see your own.
+Wireshark decodes every layer, so you can open a packet and read the addresses, ports and data.
+With HTTPS you can see who talks to whom, when and how much, and often the site name, but not the page. The filter bar only hides packets from view.`,
+flipper:`A TV remote blinks invisible light in a timed pattern. The Flipper records the timing and plays it back.
+Many old 125 kHz cards just shout a fixed number when powered by the reader, so they are easy to copy. Many newer NFC cards answer a fresh challenge using a secret key, so copying the visible number is not enough.
+Old radio remotes send the same code each time. Better ones use rolling codes that change with every press, so a recording is no longer accepted.`,
+malware:`It usually arrives by a fake email, a fake download, an unpatched flaw or an unknown USB stick.
+Once running, it often adds itself to startup (persistence), tries to get admin rights, then contacts its owner for orders.
+Antivirus looks for known patterns (signatures) and for odd behaviour. Using a normal account limits the damage.`,
+viruses:`A virus adds itself to a program or a document with macros. When that runs, it copies itself into more files.
+A worm searches the network for a flaw and copies itself with no click. WannaCry did this in 2017 using a Windows file sharing flaw that already had a fix.
+A trojan does not spread itself. It relies on you installing it, then may open a hidden way in (a backdoor).`,
+ransomware:`It scrambles files with a fast key, then locks that key with the attacker’s public key. The private key needed to undo it never touches your computer.
+Many gangs first explore the network, delete the backups they can reach and copy data so they can threaten to publish it.
+This is why backups should be offline or unchangeable, and tested. Some old families have free unlock tools from the No More Ransom project.`,
+rootkits:`Normal programs run in user space. The kernel is the core with full control. Programs ask it for things, such as a list of files, using system calls.
+A rootkit needs admin rights first. A user space one swaps tools or libraries. A kernel one loads inside the core and changes its answers. A bootkit starts before the system does.
+Booting from a clean USB works because the rootkit is not running then. Secure Boot checks signatures at startup.`,
+spyware:`A keylogger can be a small plug on the keyboard cable, a program that listens for key presses or a browser add on that reads what you type.
+Many modern stealers also take saved passwords and login cookies. A stolen cookie can skip the login, even with two steps, so after cleaning, sign out of all sessions and change passwords from a clean device.
+If you think someone close to you is watching your phone, get support before removing anything, because they may notice.`,
+botnets:`Each infected device waits for orders from a control server or from other bots.
+Cameras and routers are easy targets when the first password is never changed. The Mirai botnet spread this way in 2016.
+In a DDoS attack each device sends a little, and together it is huge. It is hard to block because it comes from everywhere. Sites use filtering services and rate limits.`
+};
+const K={"argon2id":"argon2id","slow hashing":"argon2id","random password":"passwords","two steps":"two-step","two step":"two-step","rate limits":"guessing","password spraying":"guessing","sql":"sql-injection","xss":"xss","public key":"encryption","encrypted":"encryption","encryption":"encryption","sha-256":"fingerprint","fake email":"fake-links","fake site":"fake-links","router":"networking","tcp":"networking","ip address":"networking","packets":"networking","network":"networking","dns":"dns","python scanner":"ports","ports":"ports","port":"ports","firewall":"firewall","nmap":"nmap","wireshark":"wireshark","nfc":"flipper","malware":"malware","worm":"viruses","trojan":"viruses","ransomware":"ransomware","rootkit":"rootkits","keylogger":"spyware","botnet":"botnets","mirai":"botnets","ddos":"botnets"};
+const RX=new RegExp("\\b("+Object.keys(K).sort((a,b)=>b.length-a.length).join("|")+")\\b","gi");
+const R={argon2id:"passwords guessing fingerprint",passwords:"argon2id two-step spyware","two-step":"passwords fake-links spyware",guessing:"passwords argon2id botnets","sql-injection":"xss argon2id",xss:"sql-injection fake-links",encryption:"fingerprint wireshark ransomware",fingerprint:"argon2id encryption malware","fake-links":"dns two-step malware",networking:"dns ports wireshark",dns:"networking fake-links wireshark",ports:"nmap firewall networking",firewall:"ports nmap networking",nmap:"ports firewall networking",wireshark:"networking dns encryption",flipper:"encryption wireshark",malware:"viruses ransomware rootkits",viruses:"malware botnets firewall",ransomware:"encryption malware viruses",rootkits:"malware spyware",spyware:"two-step rootkits passwords",botnets:"viruses guessing firewall"};
+const S=[
+["Cybersecurity",["argon2id","passwords","two-step","guessing","sql-injection","xss","encryption","fingerprint","fake-links"]],
+["Networking",["networking","dns","ports","firewall"]],
+["Tools and gadgets",["nmap","wireshark","flipper"]],
+["Malware",["malware","viruses","ransomware","rootkits","spyware","botnets"]]
+];
+const order=S.flatMap(s=>s[1]);
+P.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+const main=document.getElementById("main"),nav=document.getElementById("nav");
+const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function pic(cols,flat){
+const W=cols.length*212-12,H=Math.max(...cols.map(c=>c.length))*74-30;
+let s="";
+cols.forEach((col,c)=>col.forEach((t,i)=>{
+const x=c*212,y=i*74,k=t[0]==="+"?"g":t[0]==="-"?"r":"";
+s+=`<rect class="${k}" x="${x+2}" y="${y+2}" width="196" height="40"/><text x="${x+100}" y="${y+27}">${esc(k?t.slice(1):t)}</text>`;
+if(!flat&&i<col.length-1)s+=`<path d="M${x+100} ${y+44}v30m-6-8l6 8 6-8"/>`;
+}));
+const label=cols.map(c=>c.map(t=>t.replace(/^[+-]/,"")).join(flat?", ":", then ")).join(". ");
+return `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W*1.25}px" role="img" aria-label="${esc(label)}">${s}</svg>`;
+}
+function home(){
+const link=id=>`<li><a href="#${id}">${esc(P.find(p=>p.id===id).name)}</a></li>`;
+return `<h1>Learn to keep things safe</h1>
+<p>This site teaches cybersecurity and some other cool things. Cybersecurity means keeping computers and data safe.</p>
+<p>Each page explains how it works in detail, with a picture. Many have code to try.</p>
+<h2>How it works</h2>
+${pic([["Read the words","Look at the picture","Run the code","+Learn how to stay safe"]])}
+<h2>What you need</h2>
+<p>Python 3 and a text editor. On Linux or Mac, type this first:</p>
+<pre>python3 -m venv locks
+source locks/bin/activate
+pip install argon2-cffi cryptography pyotp</pre>
+<p>Save each code as a file, like <b>test.py</b>. Then type <b>python3 test.py</b>.</p>
+<h2>One big rule</h2>
+<p>Only test things that are yours, or that you have permission to test.</p>
+${S.map(([n,ids])=>`<h2>${n}</h2><ul>${ids.map(link).join("")}</ul>`).join("")}`;
+}
+function project(i){
+const p=P[i],a=P[i-1],b=P[i+1];
+const used=new Set();
+const mark=t=>esc(t).replace(RX,m=>{
+const id=K[m.toLowerCase()];
+if(id===p.id||used.has(id))return m;
+used.add(id);
+return `<a href="#${id}">${m}</a>`;
+});
+return `<h1>${esc(p.name)}</h1>
+<h2>What is it?</h2><p>${mark(p.what)}</p>
+<h2>Picture</h2>${pic(p.pic,p.flat)}
+<h2>How it works</h2>${D[p.id].split("\n").map(t=>`<p>${mark(t)}</p>`).join("")}
+${p.code?`<h2>Type this</h2>${p.get?`<p>${esc(p.get)}</p>`:""}<pre>${esc(p.code)}</pre>`:""}
+${p.try?`<h2>Try this</h2><p>${esc(p.try)}</p>`:""}
+<h2>Stay safe</h2><ul>${p.safe.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+<h2>See also</h2><ul>${R[p.id].split(" ").map(id=>`<li><a href="#${id}">${esc(P.find(q=>q.id===id).name)}</a></li>`).join("")}</ul>
+<div class="turn"><a href="#${a?a.id:"home"}">Back: ${esc(a?a.name:"Home")}</a><a href="#${b?b.id:"home"}">Next: ${esc(b?b.name:"Home")}</a></div>`;
+}
+function show(){
+const i=P.findIndex(p=>p.id===location.hash.slice(1));
+main.innerHTML=i<0?home():project(i);
+const cur=i<0?"home":P[i].id;
+const a=(id,name)=>`<a href="#${id}"${id===cur?' class="on"':""}>${esc(name)}</a>`;
+nav.innerHTML=a("home","Home")+S.map(([n,ids])=>`<details${innerWidth>640||ids.includes(cur)?" open":""}><summary>${n}</summary>${ids.map(id=>a(id,P.find(p=>p.id===id).name)).join("")}</details>`).join("");
+scrollTo(0,0);
+}
+const dlg=document.getElementById("dlg"),q=document.getElementById("q"),hits=document.getElementById("hits");
+function search(){
+const t=q.value.trim().toLowerCase();
+const named=p=>p.name.toLowerCase().includes(t);
+const found=P.filter(p=>[p.name,p.what,p.try,p.code,D[p.id],...p.safe].join(" ").toLowerCase().includes(t)).sort((a,b)=>named(b)-named(a));
+hits.innerHTML=found.map(p=>`<li><a href="#${p.id}">${esc(p.name)}</a></li>`).join("")||"<li>Nothing found. Try another word.</li>";
+}
+document.getElementById("find").onclick=()=>{q.value="";search();dlg.showModal();q.focus();};
+document.getElementById("x").onclick=()=>dlg.close();
+q.oninput=search;
+hits.onclick=e=>{if(e.target.closest("a"))dlg.close();};
+addEventListener("hashchange",show);
+show();
+</script>
+</body>
+</html>
